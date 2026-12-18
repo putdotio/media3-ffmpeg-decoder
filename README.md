@@ -37,29 +37,11 @@ CI runs [verify-release-shape.sh](./scripts/verify-release-shape.sh), which does
 
 ## Bump Media3
 
-Renovate opens these. By hand:
-
-```bash
-git -C media fetch --depth 1 origin tag 1.12.0
-git -C media checkout 1.12.0
-git config -f .gitmodules submodule.media.branch 1.12.0
-git add .gitmodules media
-./gradlew verify
-```
-
-The artifact and Media3 dependency versions follow from the `media` submodule.
+Renovate opens these. The artifact and Media3 dependency versions follow from the `media` submodule.
 
 ## Bump FFmpeg
 
 Renovate tracks n7.1.x. FFmpeg 8 removed libpostproc, and Media3's `build_ffmpeg.sh` still passes `--disable-postproc`, so a major bump waits for Media3 to change it.
-
-```bash
-git -C ffmpeg fetch --depth 1 origin tag n7.1.6
-git -C ffmpeg checkout n7.1.6
-git config -f .gitmodules submodule.ffmpeg.branch n7.1.6
-git add .gitmodules ffmpeg
-./gradlew verify
-```
 
 [check-ffmpeg-licenses.sh](./scripts/check-ffmpeg-licenses.sh) fails on a new GPL source or a new third-party notice. Remove a GPL source with [patches/ffmpeg-lgpl-only.patch](./patches/ffmpeg-lgpl-only.patch). Add a new notice to [NOTICE](./NOTICE) from `scripts/classify-license.pl --print-notices <ffmpeg tree> <<<path`.
 
