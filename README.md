@@ -3,7 +3,7 @@
 [AndroidX Media3](https://github.com/androidx/media)'s FFmpeg audio decoder, built with an LGPL build of FFmpeg and published to Maven Central.
 
 ```kotlin
-implementation("io.put:media3-ffmpeg-decoder:1.11.1+1")
+implementation("io.put:media3-ffmpeg-decoder:1.11.2+1")
 ```
 
 The version is `<media3 version>+<build>`. It exposes Media3's `FfmpegAudioRenderer` and `FfmpegLibrary`. The Media3 dependency is the same version.
@@ -23,7 +23,7 @@ Needs Java 21, the NDK in `ndkVersion`, Linux x86_64 or macOS, and shallow submo
 git clone --recurse-submodules --shallow-submodules https://github.com/putdotio/media3-ffmpeg-decoder.git
 cd media3-ffmpeg-decoder
 ./gradlew verify
-./gradlew publishToMavenLocal -Pversion=1.11.1+1
+./gradlew publishToMavenLocal -Pversion=1.11.2+1
 ```
 
 `./gradlew verify` builds FFmpeg with Media3's own `build_ffmpeg.sh`, then publishes to Maven Local and fails the build on what a release must not ship:
@@ -48,8 +48,8 @@ Renovate tracks n7.1.x. FFmpeg 8 removed libpostproc, and Media3's `build_ffmpeg
 ## Release
 
 ```bash
-git tag 'v1.11.1+1'
-git push origin 'v1.11.1+1'
+git tag 'v1.11.2+1'
+git push origin 'v1.11.2+1'
 ```
 
 Pushing a `v*` tag publishes the AAR, sources, javadoc, `ffmpeg-source` archive and POM, signed, from the [release job](./.github/workflows/ci.yml). The tag must be on `main`. The version must be the current Media3 version plus `+<build>`. Central rejects a re-upload, so never delete or re-push a tag: bump the build number instead.
