@@ -15,46 +15,8 @@ The version is `<media3 version>+<build>`. It exposes Media3's `FfmpegAudioRende
 | Min SDK | `ffmpegMinSdk` in [gradle.properties](./gradle.properties) |
 | 16 KB pages | Every library is aligned to 16 KB |
 
-## Build
-
-Needs Java 21, the NDK in `ndkVersion`, Linux x86_64 or macOS, and shallow submodules.
-
-```bash
-git clone --recurse-submodules --shallow-submodules https://github.com/putdotio/media3-ffmpeg-decoder.git
-cd media3-ffmpeg-decoder
-./gradlew verify
-./gradlew publishToMavenLocal -Pversion=1.11.2+1
-```
-
-`./gradlew verify` builds FFmpeg with Media3's own `build_ffmpeg.sh`, then publishes to Maven Local and fails the build on what a release must not ship:
-
-- [check-ffmpeg-licenses.sh](./scripts/check-ffmpeg-licenses.sh): any GPL source compiled into any ABI, from the objects each ABI actually built, or a compiled non-LGPL notice missing from [NOTICE](./NOTICE). Runs during `buildFfmpeg`.
-- [check-aar.sh](./scripts/check-aar.sh): a non-LGPL FFmpeg, a decoder outside the allowed set, a missing per-ABI configure line, a library not aligned to 16 KB, a missing ABI, a missing renderer class, a missing notice file, or a `RELEASE` that disagrees with the pinned tag.
-- [check-publication.sh](./scripts/check-publication.sh): a POM without the single combined license entry, a missing sources or javadoc jar, an `ffmpeg-source` archive that differs from the pinned FFmpeg plus [patches/ffmpeg-lgpl-only.patch](./patches/ffmpeg-lgpl-only.patch), or a GPL file in that archive.
-- [check-negative-controls.sh](./scripts/check-negative-controls.sh): proves each check fails on broken input.
-
-CI runs [verify-release-shape.sh](./scripts/verify-release-shape.sh), which does the same with a release version and a throwaway signing key.
-
-## Bump Media3
-
-Renovate opens these. The artifact and Media3 dependency versions follow from the `media` submodule.
-
-## Bump FFmpeg
-
-Renovate tracks n7.1.x. FFmpeg 8 removed libpostproc, and Media3's `build_ffmpeg.sh` still passes `--disable-postproc`, so a major bump waits for Media3 to change it.
-
-[check-ffmpeg-licenses.sh](./scripts/check-ffmpeg-licenses.sh) fails on a new GPL source or a new third-party notice. Remove a GPL source with [patches/ffmpeg-lgpl-only.patch](./patches/ffmpeg-lgpl-only.patch). Add a new notice to [NOTICE](./NOTICE) from `scripts/classify-license.pl --print-notices <ffmpeg tree> <<<path`.
-
-## Release
-
-```bash
-git tag 'v1.11.2+1'
-git push origin 'v1.11.2+1'
-```
-
-Pushing a `v*` tag publishes the AAR, sources, javadoc, `ffmpeg-source` archive and POM, signed, from the [release job](./.github/workflows/ci.yml). The tag must be on `main`. The version must be the current Media3 version plus `+<build>`. Central rejects a re-upload, so never delete or re-push a tag: bump the build number instead.
-
-The job reads `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY_ID`, `SIGNING_KEY` and `SIGNING_PASSWORD` from the protected `release` environment.
+See [Contributing](./CONTRIBUTING.md) to build and check the decoder.
+Report security issues privately under the [put.io security policy](https://github.com/putdotio/.github/blob/main/SECURITY.md).
 
 ## License
 
