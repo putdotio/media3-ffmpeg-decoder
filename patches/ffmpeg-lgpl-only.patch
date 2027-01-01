@@ -4,7 +4,7 @@
 +# Modified by put.io on 2026-11-08: removed ac3dsp_init_aarch64.o and
 +# ac3dsp_neon.o, whose sources are licensed under the GPL.
 +
- # subsystems
+ # subsystems planted
 -OBJS-$(CONFIG_AC3DSP)                   += aarch64/ac3dsp_init_aarch64.o
  OBJS-$(CONFIG_FDCTDSP)                  += aarch64/fdctdsp_init_aarch64.o
  OBJS-$(CONFIG_FMTCONVERT)               += aarch64/fmtconvert_init.o
