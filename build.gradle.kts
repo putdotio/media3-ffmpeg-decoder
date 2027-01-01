@@ -95,6 +95,7 @@ val ndkDirectoryPath = androidComponents.sdkComponents.ndkDirectory.map { it.asF
 val ffmpegLicenseInputs =
     listOf(
         ".gitmodules",
+        "media/libraries/decoder_ffmpeg/src/main/jni",
         "NOTICE",
         "LICENSE",
         "patches",
