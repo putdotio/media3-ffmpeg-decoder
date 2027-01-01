@@ -28,6 +28,8 @@ with a fixed Android plugin:
 gh workflow run release.yml --repo putdotio/media3-ffmpeg-decoder --ref main -f rebuild=true
 ```
 
+If a rebuild fails, pass `-f rebuild=true` again when you retry it.
+
 ## Version
 
 You don't choose the version. It is `<media3 version>+<build>`. The Media3
