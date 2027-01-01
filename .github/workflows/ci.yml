@@ -28,6 +28,14 @@ jobs:
           persist-credentials: false
           submodules: true
 
+      - name: Check Markdown links
+        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
+
+      - name: Scan secrets and workflows
+        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
+
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -50,12 +58,8 @@ jobs:
         # The runner's own NDK satisfies the plugin, so nothing downloads the pinned one.
         run: ./gradlew compileReleaseJavaWithJavac -PndkVersion="$(basename "$ANDROID_NDK")"
 
-      - name: Check Markdown links
-        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-
-      - name: Scan secrets and workflows
-        if: ${{ !cancelled() }}
-        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+      - name: Wait for the link check and the scan
+        wait-all:
 
   verify:
     if: github.event_name != 'pull_request'
