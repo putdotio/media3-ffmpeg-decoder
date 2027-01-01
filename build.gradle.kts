@@ -2,7 +2,6 @@ import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.SourcesJar
 import javax.inject.Inject
-import org.gradle.api.tasks.CacheableTask
 
 plugins {
     id("com.android.library") version "9.5.3"
@@ -22,8 +21,7 @@ val ffmpegSourceArchive = layout.buildDirectory.file("ffmpeg-source/ffmpeg-sourc
 group = "io.put"
 version = providers.gradleProperty("version").orNull?.takeUnless { it == "unspecified" } ?: "$media3Version-SNAPSHOT"
 
-@CacheableTask
-abstract class RunScript
+@org.gradle.api.tasks.CacheableTask abstract class RunScript
     @Inject
     constructor(
         private val execOperations: ExecOperations,
@@ -96,7 +94,6 @@ val ndkDirectoryPath = androidComponents.sdkComponents.ndkDirectory.map { it.asF
 
 val ffmpegLicenseInputs =
     listOf(
-        ".gitmodules",
         "NOTICE",
         "LICENSE",
         "patches",
