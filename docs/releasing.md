@@ -22,6 +22,7 @@ sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
 - **Verification failed:** nothing was published or tagged. Fix `main` and start the workflow again.
 - **Publication failed:** check Maven Central before you retry. It rejects re-uploads.
 - **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
+  A new release refuses to start until the tag exists.
 
 **Never delete or move a release tag.**
 

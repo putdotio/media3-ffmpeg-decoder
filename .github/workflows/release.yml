@@ -43,6 +43,14 @@ jobs:
         id: version
         run: |
           set -euo pipefail
+          tags="$(git ls-remote --tags --refs origin | sed 's|.*refs/tags/v||')"
+          published="$(curl -fsS --retry 3 https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/maven-metadata.xml |
+            sed -n 's|.*<version>\(.*\)</version>.*|\1|p')"
+          untagged="$(grep -vxF -f <(printf '%s\n' "$tags") <<<"$published" || true)"
+          if [ -n "$untagged" ]; then
+            echo "::error::Published without a tag: ${untagged//$'\n'/ }. Rerun the failed tag job of that release first."
+            exit 1
+          fi
           latest="$(git describe --tags --abbrev=0 --match 'v*')"
           if git diff --quiet "$latest" HEAD -- . ':!.github' ':!docs' ':!*.md' ':!renovate.json'; then
             echo "::notice::Nothing to release: the decoder has not changed since $latest."
@@ -50,9 +58,6 @@ jobs:
           fi
           media3="$(sed -n 's/^releaseVersion = "\(.*\)"$/\1/p' media/gradle/libs.versions.toml)"
           [[ "$media3" =~ ^[0-9][0-9A-Za-z.-]*$ ]]
-          tags="$(git ls-remote --tags --refs origin | sed 's|.*refs/tags/v||')"
-          published="$(curl -fsS --retry 3 https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/maven-metadata.xml |
-            sed -n 's|.*<version>\(.*\)</version>.*|\1|p')"
           last="$(awk -F+ -v media3="$media3" '$1 == media3 && $2 + 0 > last { last = $2 + 0 } END { print last + 0 }' \
             <<<"$tags"$'\n'"$published")"
           echo "version=$media3+$((last + 1))" | tee -a "$GITHUB_OUTPUT"
