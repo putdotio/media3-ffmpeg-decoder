@@ -94,6 +94,8 @@ val ndkDirectoryPath = androidComponents.sdkComponents.ndkDirectory.map { it.asF
 
 val ffmpegLicenseInputs =
     listOf(
+        ".gitmodules",
+        "media/libraries/decoder_ffmpeg/src/main/jni",
         "NOTICE",
         "LICENSE",
         "patches",
@@ -113,10 +115,13 @@ val buildFfmpeg =
         script = layout.projectDirectory.file("scripts/build-ffmpeg.sh")
         inputs.property("ffmpegCommit", gitCommit("ffmpeg"))
         inputs.property("media3Commit", gitCommit("media"))
+        inputs.property("ndkVersion", providers.gradleProperty("ndkVersion").get())
+        inputs.property("hostPlatform", System.getProperty("os.name"))
         inputs
             .files(ffmpegLicenseInputs)
             .withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.dir(stagedModule)
+        outputs.cacheIf { true }
         arguments.add(ndkDirectoryPath)
         arguments.add(ffmpegMinSdk.toString())
         arguments.add(stagedModule.map { it.asFile.path })
@@ -134,6 +139,7 @@ val packageFfmpegSource =
             .files(ffmpegLicenseInputs, "gradle.properties", "scripts/build-ffmpeg.sh")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.file(ffmpegSourceArchive)
+        outputs.cacheIf { true }
         arguments.add(ffmpegSourceArchive.map { it.asFile.path })
     }
 
