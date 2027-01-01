@@ -53,9 +53,6 @@ sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
 - **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
   A new release refuses to start until the tag exists.
 
-A failed run posts to the Slack channel in the `SLACK_ALERTS_CHANNEL_ID`
-repository variable.
-
 **Never delete or move a release tag.**
 
 Publication reads `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`,
