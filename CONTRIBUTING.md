@@ -22,8 +22,12 @@ To test a specific version locally, pass `-Pversion=<media3 version>+<build>` to
 - [Publication checks](./scripts/check-publication.sh) require a single combined license in the POM, sources and Javadoc jars, and a GPL-free `ffmpeg-source` archive matching the patched FFmpeg tree.
 - [Negative controls](./scripts/check-negative-controls.sh) check that broken inputs fail for the expected reasons.
 
-[CI](./.github/workflows/ci.yml) runs [verify-release-shape.sh](./scripts/verify-release-shape.sh)
-with a release version and a throwaway signing key.
+Pull requests check the scripts, the FFmpeg patch and the Java classes. They
+don't build FFmpeg, so run `./gradlew verify` before you change a submodule,
+a patch or a build script. Merging a change that ships in the artifact
+[releases it](./docs/releasing.md). The [release workflow](./.github/workflows/release.yml)
+first runs [verify-release-shape.sh](./scripts/verify-release-shape.sh) with the
+release version and a throwaway signing key.
 
 ## Update dependencies
 
