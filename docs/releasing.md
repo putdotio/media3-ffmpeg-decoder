@@ -23,7 +23,7 @@ sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
 - **Publication failed:** check Maven Central before you retry. It rejects re-uploads.
 - **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
   A new release refuses to start until the tag exists.
-  If the run was canceled while it published, an admin creates the tag on that run's commit.
+  If the run was canceled while it published, check Maven Central. If it has the version, an admin creates the tag on that run's commit. If not, rerun the failed jobs.
 
 **Never delete or move a release tag.**
 
