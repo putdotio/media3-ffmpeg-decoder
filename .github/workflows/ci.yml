@@ -3,10 +3,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +15,49 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  quick:
+    if: github.event_name == 'pull_request'
+    name: Quick checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          verify-signature: true
+          java-version-file: .java-version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - name: Check shell scripts
+        run: shellcheck -x -S error scripts/*.sh
+
+      - name: Apply the FFmpeg patch
+        run: scripts/stage-ffmpeg-source.sh "$RUNNER_TEMP/ffmpeg-module"
+
+      - name: Compile the decoder classes
+        run: ./gradlew compileReleaseJavaWithJavac
+
+      - name: Check Markdown links
+        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+
+      - name: Scan secrets and workflows
+        if: ${{ !cancelled() }}
+        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+
   verify:
-    if: github.ref_type != 'tag'
+    if: github.event_name != 'pull_request'
     name: Verify AAR
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -39,7 +79,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-disabled: ${{ startsWith(github.ref, 'refs/tags/') }}
+          cache-disabled: true
 
       - name: Install NDK
         run: |
@@ -50,15 +90,9 @@ jobs:
       - name: Verify repository
         run: scripts/verify-release-shape.sh
 
-      - name: Check Markdown links
-        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-
-      - name: Scan secrets and workflows
-        if: ${{ !cancelled() }}
-        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-
   release:
-    if: github.ref_type == 'tag'
+    needs: verify
+    if: github.event_name == 'push'
     name: Publish to Maven Central
     runs-on: ubuntu-26.04
     timeout-minutes: 60
