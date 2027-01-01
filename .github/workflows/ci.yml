@@ -2,22 +2,17 @@ name: CI
 
 on:
   pull_request:
-  push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  quick:
-    if: github.event_name == 'pull_request'
-    name: Quick checks
+  verify:
+    name: verify
     runs-on: ubuntu-26.04
     timeout-minutes: 10
 
@@ -60,106 +55,3 @@ jobs:
 
       - name: Wait for the link check and the scan
         wait-all:
-
-  verify:
-    if: github.event_name != 'pull_request'
-    name: Verify AAR
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: true
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version-file: .java-version
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-disabled: true
-
-      - name: Install NDK
-        run: |
-          set -euo pipefail
-          ndk_version="$(sed -n 's/^ndkVersion=//p' gradle.properties)"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ndk_version}" >/dev/null
-
-      - name: Verify repository
-        run: scripts/verify-release-shape.sh
-
-  release:
-    needs: verify
-    if: github.event_name == 'push'
-    name: Publish to Maven Central
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    concurrency:
-      group: release-${{ github.repository }}
-      cancel-in-progress: false
-      queue: max
-    environment:
-      name: release
-      deployment: false
-    permissions:
-      contents: read
-
-    steps:
-      - name: Check out tag
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Check out submodules
-        run: git submodule update --init --depth 1
-
-      - name: Validate tag
-        id: tag
-        run: |
-          set -euo pipefail
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "$GITHUB_REF_NAME is not on main" >&2
-            exit 1
-          fi
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version-file: .java-version
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-disabled: true
-
-      - name: Install NDK
-        run: |
-          set -euo pipefail
-          ndk_version="$(sed -n 's/^ndkVersion=//p' gradle.properties)"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ndk_version}" >/dev/null
-
-      - name: Verify repository
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: ./gradlew verify -Pversion="$VERSION"
-
-      - name: Publish to Maven Central
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew publishToMavenCentral --no-configuration-cache -Pversion="$VERSION"

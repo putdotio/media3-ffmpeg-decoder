@@ -24,7 +24,7 @@ To test a specific version locally, pass `-Pversion=<media3 version>+<build>` to
 
 Pull requests check the scripts, the FFmpeg patch and the Java classes. They
 don't build FFmpeg, so run `./gradlew verify` before you change a submodule,
-a patch or a build script. Before a release, [CI](./.github/workflows/ci.yml)
+a patch or a build script. Before a release, the [release workflow](./.github/workflows/release.yml)
 runs [verify-release-shape.sh](./scripts/verify-release-shape.sh) with a
 release version and a throwaway signing key.
 

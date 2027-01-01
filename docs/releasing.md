@@ -1,29 +1,34 @@
 # Releasing to Maven Central
 
-Pushing a `v*` tag starts the [release job](../.github/workflows/ci.yml).
-It publishes only after **Verify AAR** passes on the tagged commit.
-A failed check uses up the build number, so first run the
-[CI workflow](../.github/workflows/ci.yml) by hand on `main`.
+A commit on `main` whose subject starts with `release:` starts the
+[release workflow](../.github/workflows/release.yml). Other commits don't.
+Agents push a release commit only when asked.
 
-Use `v<media3 version>+<build>`. Read `releaseVersion` from
-`media/gradle/libs.versions.toml` at that commit. Start at `1` for each
-Media3 version and increment for each new build. [Gradle](../build.gradle.kts)
-rejects a mismatched version, zero or leading zeros.
-
-Maven Central rejects re-uploads. **Never delete or re-push a release tag.**
-Use a new build number even after a failed attempt.
-
-Set `COMMIT` to the commit SHA and `TAG` to the unused tag name:
+To release what is on `main`:
 
 ```bash
-git fetch origin main --tags &&
-  git merge-base --is-ancestor "$COMMIT" origin/main &&
-  git tag "$TAG" "$COMMIT" &&
-  git push origin "refs/tags/$TAG"
+git switch main &&
+  git pull --ff-only &&
+  git commit --allow-empty -m "release: publish the decoder" &&
+  git push origin main
 ```
 
-The release job checks that the commit is on `main`, runs `verify` with the tagged
-version, then signs and publishes the AAR, sources, Javadoc jar,
-`ffmpeg-source` archive and POM. It reads `MAVEN_CENTRAL_USERNAME`,
-`MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY_ID`, `SIGNING_KEY` and
-`SIGNING_PASSWORD` from the protected `release` environment.
+You don't choose the version. It is `<media3 version>+<build>`. The Media3
+version is `releaseVersion` in `media/gradle/libs.versions.toml`. The build
+starts at `1` for each Media3 version, and the workflow takes the next number
+after the existing tags and Maven Central versions.
+
+The workflow builds and verifies that commit, publishes the signed AAR,
+sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
+`v<version>` tag.
+
+- **Verification failed:** nothing was published or tagged. Fix `main` and push a new release commit.
+- **Publication failed:** check Maven Central before you retry. It rejects re-uploads.
+- **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
+
+**Never delete or move a release tag.**
+
+Publication reads `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`,
+`SIGNING_KEY_ID`, `SIGNING_KEY` and `SIGNING_PASSWORD` from the `release`
+environment. That environment must allow the `main` branch, and the `v*` tag
+ruleset must let GitHub Actions create tags.

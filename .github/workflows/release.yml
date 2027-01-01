@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'putdotio/media3-ffmpeg-decoder' && !github.event.forced &&
+      startsWith(github.event.head_commit.message, 'release:')
+    name: Verify AAR
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Choose the next build of this Media3 version
+        id: version
+        run: |
+          set -euo pipefail
+          media3="$(sed -n 's/^releaseVersion = "\(.*\)"$/\1/p' media/gradle/libs.versions.toml)"
+          [[ "$media3" =~ ^[0-9][0-9A-Za-z.-]*$ ]]
+          tags="$(git ls-remote --tags --refs origin | sed 's|.*refs/tags/v||')"
+          published="$(curl -fsS --retry 3 https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/maven-metadata.xml |
+            sed -n 's|.*<version>\(.*\)</version>.*|\1|p')"
+          last="$(awk -F+ -v media3="$media3" '$1 == media3 && $2 + 0 > last { last = $2 + 0 } END { print last + 0 }' \
+            <<<"$tags"$'\n'"$published")"
+          echo "version=$media3+$((last + 1))" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          verify-signature: true
+          java-version-file: .java-version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - name: Install NDK
+        run: |
+          set -euo pipefail
+          ndk_version="$(sed -n 's/^ndkVersion=//p' gradle.properties)"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ndk_version}" >/dev/null
+
+      - name: Verify repository
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/verify-release-shape.sh "-Pversion=$VERSION"
+
+  publish:
+    needs: verify
+    name: Publish to Maven Central
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment:
+      name: release
+      deployment: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          verify-signature: true
+          java-version-file: .java-version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - name: Install NDK
+        run: |
+          set -euo pipefail
+          ndk_version="$(sed -n 's/^ndkVersion=//p' gradle.properties)"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ndk_version}" >/dev/null
+
+      - name: Verify repository
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: ./gradlew verify -Pversion="$VERSION"
+
+      - name: Publish to Maven Central
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./gradlew publishToMavenCentral --no-configuration-cache -Pversion="$VERSION"
+
+  # Maven Central can't be undone, so the tag marks only what it accepted.
+  tag:
+    needs: [verify, publish]
+    name: Tag the published commit
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA"
