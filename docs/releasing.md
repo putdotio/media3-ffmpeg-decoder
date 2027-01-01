@@ -47,7 +47,7 @@ sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
 - **Verification failed:** nothing was published or tagged. Fix `main`. The next push tries again, even if it changes only docs.
 - **Publication failed or was canceled:** wait until Central Portal shows the deployment as published or failed.
   If it was published, an admin creates the tag on that run's commit.
-  If it failed or doesn't exist, use **Re-run failed jobs**.
+  If it failed or doesn't exist, [start a new run](#start-one-by-hand). A rerun would reuse a version that a later run may have taken.
 - **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
   A new release refuses to start until the tag exists.
 
