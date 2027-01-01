@@ -1,28 +1,25 @@
 # Releasing to Maven Central
 
-A commit on `main` whose subject starts with `release:` starts the
-[release workflow](../.github/workflows/release.yml). Other commits don't.
-Agents push a release commit only when asked.
-
-To release what is on `main`:
+Start the [release workflow](../.github/workflows/release.yml) on `main`.
+Pushes and tags don't start it. Agents start it only when asked.
 
 ```bash
-git switch main &&
-  git pull --ff-only &&
-  git commit --allow-empty -m "release: publish the decoder" &&
-  git push origin main
+gh workflow run release.yml --repo putdotio/media3-ffmpeg-decoder --ref main
 ```
+
+It releases the commit `main` points to at that moment, even if `main` moves on.
+If only docs or CI changed since the last tag, it ends green and releases nothing.
 
 You don't choose the version. It is `<media3 version>+<build>`. The Media3
 version is `releaseVersion` in `media/gradle/libs.versions.toml`. The build
 starts at `1` for each Media3 version, and the workflow takes the next number
 after the existing tags and Maven Central versions.
 
-The workflow builds and verifies that commit, publishes the signed AAR,
+The workflow builds and verifies the commit, publishes the signed AAR,
 sources, Javadoc jar, `ffmpeg-source` archive and POM, then creates the
 `v<version>` tag.
 
-- **Verification failed:** nothing was published or tagged. Fix `main` and push a new release commit.
+- **Verification failed:** nothing was published or tagged. Fix `main` and start the workflow again.
 - **Publication failed:** check Maven Central before you retry. It rejects re-uploads.
 - **Only the tag failed:** the version is public. Use **Re-run failed jobs** to create the tag.
 

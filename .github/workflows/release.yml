@@ -1,8 +1,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 
@@ -13,9 +12,6 @@ concurrency:
 
 jobs:
   verify:
-    if: >-
-      github.repository == 'putdotio/media3-ffmpeg-decoder' && !github.event.forced &&
-      startsWith(github.event.head_commit.message, 'release:')
     name: Verify AAR
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -25,16 +21,33 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
+      - name: Require the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error::Releases run only from $DEFAULT_BRANCH, not $GITHUB_REF"
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-          submodules: true
+
+      - name: Check out submodules
+        run: git submodule update --init --depth 1
 
       - name: Choose the next build of this Media3 version
         id: version
         run: |
           set -euo pipefail
+          latest="$(git describe --tags --abbrev=0 --match 'v*')"
+          if git diff --quiet "$latest" HEAD -- . ':!.github' ':!docs' ':!*.md' ':!renovate.json'; then
+            echo "::notice::Nothing to release: the decoder has not changed since $latest."
+            exit 0
+          fi
           media3="$(sed -n 's/^releaseVersion = "\(.*\)"$/\1/p' media/gradle/libs.versions.toml)"
           [[ "$media3" =~ ^[0-9][0-9A-Za-z.-]*$ ]]
           tags="$(git ls-remote --tags --refs origin | sed 's|.*refs/tags/v||')"
@@ -45,6 +58,7 @@ jobs:
           echo "version=$media3+$((last + 1))" | tee -a "$GITHUB_OUTPUT"
 
       - name: Set up Java
+        if: steps.version.outputs.version != ''
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -52,23 +66,27 @@ jobs:
           java-version-file: .java-version
 
       - name: Set up Gradle
+        if: steps.version.outputs.version != ''
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: true
 
       - name: Install NDK
+        if: steps.version.outputs.version != ''
         run: |
           set -euo pipefail
           ndk_version="$(sed -n 's/^ndkVersion=//p' gradle.properties)"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ndk_version}" >/dev/null
 
       - name: Verify repository
+        if: steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: scripts/verify-release-shape.sh "-Pversion=$VERSION"
 
   publish:
     needs: verify
+    if: needs.verify.outputs.version != ''
     name: Publish to Maven Central
     runs-on: ubuntu-26.04
     timeout-minutes: 60
