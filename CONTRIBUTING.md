@@ -2,7 +2,8 @@
 
 ## Build and check the decoder
 
-Use Linux x86_64 or macOS with Java 21, the Android SDK, CMake 3.21 or newer
+Use Linux x86_64 or macOS with the Java version in [.java-version](./.java-version),
+the Android SDK, the CMake version required by [build.gradle.kts](./build.gradle.kts)
 and the NDK version in [gradle.properties](./gradle.properties).
 
 ```bash
@@ -13,7 +14,8 @@ cd media3-ffmpeg-decoder
 
 `verify` builds FFmpeg with Media3's `build_ffmpeg.sh`, assembles the AAR
 and publishes `<media3 version>-SNAPSHOT` to Maven Local by default.
-To test a specific version locally, pass `-Pversion=1.11.2+1` to `verify`.
+To test a specific version locally, pass `-Pversion=<media3 version>+<build>` to
+`verify` ([format](./docs/releasing.md)).
 
 - [License checks](./scripts/check-ffmpeg-licenses.sh) inspect the objects built for each ABI during `buildFfmpeg`. They reject GPL sources and missing third-party notices.
 - [AAR checks](./scripts/check-aar.sh) verify LGPL 2.1, the pinned FFmpeg release, allowed decoders, per-ABI configure lines, 16 KB alignment, all four ABIs, renderer classes and notices.
@@ -28,8 +30,9 @@ with a release version and a throwaway signing key.
 [Renovate](./renovate.json) opens submodule updates. The `media` submodule
 sets the Media3 dependency and the base version of this artifact.
 
-Keep FFmpeg on `n7.1.x` while Media3's `build_ffmpeg.sh` passes
-`--disable-postproc`. FFmpeg 8 removed libpostproc.
+Keep FFmpeg on the branch pinned in [.gitmodules](./.gitmodules) and constrained
+by [renovate.json](./renovate.json) while Media3's `build_ffmpeg.sh` passes
+`--disable-postproc`. Newer FFmpeg removed libpostproc.
 
 If the license check flags a GPL source, exclude it in
 [ffmpeg-lgpl-only.patch](./patches/ffmpeg-lgpl-only.patch). For a missing
