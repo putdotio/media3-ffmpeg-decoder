@@ -47,7 +47,8 @@ jobs:
         run: scripts/stage-ffmpeg-source.sh "$RUNNER_TEMP/ffmpeg-module"
 
       - name: Compile the decoder classes
-        run: ./gradlew compileReleaseJavaWithJavac
+        # The runner's own NDK satisfies the plugin, so nothing downloads the pinned one.
+        run: ./gradlew compileReleaseJavaWithJavac -PndkVersion="$(basename "$ANDROID_NDK")"
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
