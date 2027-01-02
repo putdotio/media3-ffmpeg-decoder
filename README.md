@@ -1,4 +1,10 @@
-# media3-ffmpeg-decoder
+<div align="center">
+  <p>
+    <img src="assets/icon.png" width="72" alt="put.io boncuk">
+  </p>
+
+  <h1>media3-ffmpeg-decoder</h1>
+</div>
 
 [AndroidX Media3](https://github.com/androidx/media)'s FFmpeg audio decoder, built with an LGPL build of FFmpeg and published to Maven Central.
 
